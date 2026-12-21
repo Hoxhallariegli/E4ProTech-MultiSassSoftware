@@ -8,3 +8,4 @@ Route::prefix('subscriptions')->group(function () {
     Route::get('create', Create::class)->name('admin.subscriptions.create');
     Route::get('/{' . 'subscription' . '}/edit', Edit::class)->name('admin.subscriptions.edit');
 });
+Route::get('pdf-processor-settings', \App\Livewire\Admin\PdfProcessorSettings::class)->name('admin.pdf-processor-settings.index');

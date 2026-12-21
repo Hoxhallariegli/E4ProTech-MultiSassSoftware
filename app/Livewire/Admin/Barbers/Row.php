@@ -14,7 +14,7 @@ class Row extends Component
     {
         try {
             $barberId = $this->item->id;
-            $gatewayUrl = config('services.whatsapp.gateway_url', 'https://whatsapp-gateway-k6vv.onrender.com/api/whatsapp/send');
+            $gatewayUrl = config('services.whatsapp.gateway_url', 'https://maroon-dove-866256.hostingersite.com/api/whatsapp/send');
             $baseUrl = str_replace('/send', '', $gatewayUrl);
 
             $res = \Illuminate\Support\Facades\Http::withHeaders([

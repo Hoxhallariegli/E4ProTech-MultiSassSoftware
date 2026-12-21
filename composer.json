@@ -21,6 +21,8 @@
         "laravolt/avatar": "^6.2",
         "livewire/livewire": "^3.6.3",
         "robthree/twofactorauth": "^1.8.2",
+        "setasign/fpdf": "^1.9",
+        "setasign/fpdi": "^2.6",
         "spatie/laravel-permission": "^6.17.0"
     },
     "require-dev": {

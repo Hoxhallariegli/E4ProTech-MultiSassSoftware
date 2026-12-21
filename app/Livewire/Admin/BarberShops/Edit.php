@@ -66,12 +66,12 @@ class Edit extends Component
     {
         try {
             $shopId = $this->item->id;
-            $gatewayUrl = config('services.whatsapp.gateway_url', 'https://whatsapp-gateway-k6vv.onrender.com/api/whatsapp/send');
+            $gatewayUrl = config('services.whatsapp.gateway_url', 'https://maroon-dove-866256.hostingersite.com/api/whatsapp/send');
             $baseUrl = str_replace('/send', '', $gatewayUrl);
 
             $res = \Illuminate\Support\Facades\Http::withHeaders([
                 'X-API-KEY' => config('services.whatsapp.secret', 'E4ProTech_Secret_Key_2026_Secure')
-            ])->timeout(5)->get("{$baseUrl}/status?session_key=shop_{$shopId}");
+            ])->timeout(10)->get("{$baseUrl}/status?session_key=shop_{$shopId}");
 
             if ($res->successful()) {
                 $this->wa_connected = (bool) $res->json('connected');
@@ -81,6 +81,9 @@ class Edit extends Component
                 }
             }
         } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('WhatsApp status check failed: ' . $e->getMessage(), [
+                'shop_id' => $this->item->id ?? null,
+            ]);
             $this->wa_connected = false;
         }
     }
@@ -89,20 +92,29 @@ class Edit extends Component
     {
         try {
             $shopId = $this->item->id;
-            $gatewayUrl = config('services.whatsapp.gateway_url', 'https://whatsapp-gateway-k6vv.onrender.com/api/whatsapp/send');
+            $gatewayUrl = config('services.whatsapp.gateway_url', 'https://maroon-dove-866256.hostingersite.com/api/whatsapp/send');
             $baseUrl = str_replace('/send', '', $gatewayUrl);
+            $gatewayError = null;
 
-            for ($i = 0; $i < 3; $i++) {
+            // Tentativa e parë ka timeout 20s (përballon edhe zgjimin e Render), e dyta 12s
+            foreach ([20, 12] as $timeout) {
                 $res = \Illuminate\Support\Facades\Http::withHeaders([
                     'X-API-KEY' => config('services.whatsapp.secret', 'E4ProTech_Secret_Key_2026_Secure')
-                ])->timeout(10)->get("{$baseUrl}/qr?session_key=shop_{$shopId}");
+                ])->timeout($timeout)->get("{$baseUrl}/qr?session_key=shop_{$shopId}");
 
                 if ($res->successful()) {
                     $this->wa_connected = (bool) $res->json('connected');
                     $this->wa_qr = $res->json('qr');
-                    if ($this->wa_connected || $this->wa_qr) {
+                    $gatewayError = $res->json('error');
+                    if ($this->wa_connected || $this->wa_qr || $gatewayError) {
                         break;
                     }
+                } else {
+                    \Illuminate\Support\Facades\Log::warning('WhatsApp QR non-200 response', [
+                        'shop_id' => $shopId,
+                        'status' => $res->status(),
+                        'body' => substr($res->body(), 0, 300),
+                    ]);
                 }
                 sleep(1);
             }
@@ -111,10 +123,17 @@ class Edit extends Component
                 $this->dispatch('toast', message: 'WhatsApp është tashmë i lidhur!', type: 'success');
             } elseif ($this->wa_qr) {
                 $this->dispatch('toast', message: 'QR Code u gjenerua me sukses! Skanojeni me telefon.', type: 'success');
+            } elseif ($gatewayError) {
+                \Illuminate\Support\Facades\Log::error('WhatsApp Gateway QR error: ' . $gatewayError, ['shop_id' => $shopId]);
+                $this->dispatch('toast', message: 'WhatsApp Gateway gabim: ' . $gatewayError, type: 'error');
             } else {
                 $this->dispatch('toast', message: 'Duke inicializuar QR Code-in... Klikoni përsëri pas disa sekondash.', type: 'info');
             }
         } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('WhatsApp QR generation exception: ' . $e->getMessage(), [
+                'shop_id' => $this->item->id ?? null,
+                'url' => $baseUrl ?? null,
+            ]);
             $this->dispatch('toast', message: 'WhatsApp Gateway nuk i përgjigjet në Cloud.', type: 'error');
         }
     }

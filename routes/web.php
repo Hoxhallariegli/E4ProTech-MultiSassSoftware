@@ -35,6 +35,16 @@ Route::get('language/{locale}', function ($locale) {
     return redirect()->back();
 })->name('language.switch');
 
+// PDF Processor Standalone Public Routes (No Login Required)
+Route::get('pdf-processor', \App\Livewire\PdfProcessor::class)->name('pdf.processor');
+Route::get('pdf-temp-download', function () {
+    $file = request('file');
+    if (!$file || !file_exists($file)) {
+        abort(404);
+    }
+    return response()->download($file)->deleteFileAfterSend(true);
+})->name('pdf.temp.download');
+
 Route::prefix(config('admintw.prefix'))->middleware(['auth', 'verified', 'activeUser', 'ipCheckMiddleware'])->group(function () {
     Route::get('/', Dashboard::class)->name('dashboard');
 

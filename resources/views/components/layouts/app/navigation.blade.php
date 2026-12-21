@@ -88,6 +88,7 @@
 
 @can('view_subscriptions')
     <x-nav.link route="admin.subscriptions.index" icon="clipboard-document">{{ __('subscriptions.Subscriptions') }}</x-nav.link>
+    <x-nav.link route="admin.pdf-processor-settings.index" icon="document-text">PDF Processor (Server Online)</x-nav.link>
 @endcan
 
 @can('view_subscription_renewals')
